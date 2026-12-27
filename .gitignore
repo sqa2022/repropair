@@ -1,0 +1,8 @@
+node_modules/
+out/
+*.zip
+*.tgz
+playwright-report/
+test-results/
+*.local.json
+.env*

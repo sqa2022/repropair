@@ -1,0 +1,16 @@
+{
+  "name": "repropair-fixtures",
+  "private": true,
+  "version": "0.1.0",
+  "dependencies": {
+    "choices-new": "npm:choices.js@11.2.4",
+    "choices-old": "npm:choices.js@11.1.0",
+    "choices-stable": "npm:choices.js@11.2.3",
+    "date-15": "npm:dayjs@1.11.15",
+    "date-18": "npm:dayjs@1.11.18",
+    "date-20": "npm:dayjs@1.11.20",
+    "date-21": "npm:dayjs@1.11.21",
+    "date-7": "npm:dayjs@1.11.7",
+    "date-9": "npm:dayjs@1.11.9"
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "title": "Removing oats deletes coffee",
+  "before": "http://127.0.0.1:4173/broken",
+  "after": "http://127.0.0.1:4173/fixed",
+  "viewport": {
+    "width": 720,
+    "height": 506
+  },
+  "steps": [
+    {
+      "action": "click",
+      "target": "#more-tea",
+      "label": "Add one tea"
+    },
+    {
+      "action": "click",
+      "target": "#more-oats",
+      "label": "Add one oats"
+    },
+    {
+      "action": "click",
+      "target": "#less-tea",
+      "label": "Subtract one tea"
+    },
+    {
+      "action": "click",
+      "target": "#done",
+      "label": "Show bought items"
+    },
+    {
+      "action": "click",
+      "target": "#more-coffee",
+      "label": "Add one coffee"
+    },
+    {
+      "action": "click",
+      "target": "#all",
+      "label": "Show all items"
+    },
+    {
+      "action": "click",
+      "target": "#more-oats",
+      "label": "Add one oats"
+    },
+    {
+      "action": "click",
+      "target": "#todo",
+      "label": "Show items to buy"
+    },
+    {
+      "action": "click",
+      "target": "#more-tea",
+      "label": "Add one tea"
+    },
+    {
+      "action": "click",
+      "target": "#less-oats",
+      "label": "Subtract one oats"
+    },
+    {
+      "action": "click",
+      "target": "#all",
+      "label": "Show all items"
+    },
+    {
+      "action": "click",
+      "target": "#less-coffee",
+      "label": "Subtract one coffee"
+    },
+    {
+      "action": "click",
+      "target": "#done",
+      "label": "Show bought items"
+    },
+    {
+      "action": "click",
+      "target": "#all",
+      "label": "Show all items"
+    },
+    {
+      "action": "click",
+      "target": "#todo",
+      "label": "Show items to buy"
+    },
+    {
+      "action": "click",
+      "target": "#more-oats",
+      "label": "Add one oats"
+    },
+    {
+      "action": "click",
+      "target": "#less-tea",
+      "label": "Subtract one tea"
+    },
+    {
+      "action": "click",
+      "target": "#drop-oats",
+      "label": "Remove Oats"
+    }
+  ],
+  "check": {
+    "target": "#result",
+    "broken": "Removed Coffee",
+    "fixed": "Removed Oats"
+  }
+}

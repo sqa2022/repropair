@@ -1,0 +1,548 @@
+{
+  "opts": {
+    "confirm": 3,
+    "repeat": 1,
+    "timeout": 700,
+    "settle": 100,
+    "observe": 280
+  },
+  "results": [
+    {
+      "repo": "Choices-js/Choices",
+      "pr": 1322,
+      "title": "Unlimited search with a render limit",
+      "versions": [
+        "choices-old",
+        "choices-stable"
+      ],
+      "input": 9,
+      "strategy": "chunks",
+      "kept": [
+        7,
+        9
+      ],
+      "trials": 9,
+      "probes": 9,
+      "contexts": 22,
+      "elapsedMs": 9981,
+      "confirm": 3,
+      "limited": false,
+      "statusCounts": {
+        "match": 4,
+        "after/opposite": 3,
+        "before/blocked-step-8": 1,
+        "before/blocked-step-9": 1
+      },
+      "browser": "159.0.4402.78"
+    },
+    {
+      "repo": "Choices-js/Choices",
+      "pr": 1322,
+      "title": "Unlimited search with a render limit",
+      "versions": [
+        "choices-old",
+        "choices-stable"
+      ],
+      "input": 9,
+      "strategy": "linear",
+      "kept": [
+        7,
+        9
+      ],
+      "trials": 12,
+      "probes": 12,
+      "contexts": 28,
+      "elapsedMs": 13622,
+      "confirm": 3,
+      "limited": false,
+      "statusCounts": {
+        "match": 8,
+        "after/opposite": 2,
+        "before/blocked-step-8": 1,
+        "before/blocked-step-9": 1
+      },
+      "browser": "159.0.4402.78"
+    },
+    {
+      "repo": "Choices-js/Choices",
+      "pr": 1366,
+      "title": "Multiple select with search disabled",
+      "versions": [
+        "choices-old",
+        "choices-stable"
+      ],
+      "input": 8,
+      "strategy": "chunks",
+      "kept": [
+        8
+      ],
+      "trials": 5,
+      "probes": 5,
+      "contexts": 15,
+      "elapsedMs": 6088,
+      "confirm": 3,
+      "limited": false,
+      "statusCounts": {
+        "match": 4,
+        "before/different": 1
+      },
+      "browser": "159.0.4402.78"
+    },
+    {
+      "repo": "Choices-js/Choices",
+      "pr": 1366,
+      "title": "Multiple select with search disabled",
+      "versions": [
+        "choices-old",
+        "choices-stable"
+      ],
+      "input": 8,
+      "strategy": "linear",
+      "kept": [
+        8
+      ],
+      "trials": 9,
+      "probes": 9,
+      "contexts": 23,
+      "elapsedMs": 9796,
+      "confirm": 3,
+      "limited": false,
+      "statusCounts": {
+        "match": 8,
+        "before/different": 1
+      },
+      "browser": "159.0.4402.78"
+    },
+    {
+      "repo": "Choices-js/Choices",
+      "pr": 1391,
+      "title": "Text input dropdown accessibility",
+      "versions": [
+        "choices-stable",
+        "choices-new"
+      ],
+      "input": 9,
+      "strategy": "chunks",
+      "kept": [
+        9
+      ],
+      "trials": 5,
+      "probes": 5,
+      "contexts": 15,
+      "elapsedMs": 5753,
+      "confirm": 3,
+      "limited": false,
+      "statusCounts": {
+        "match": 4,
+        "before/different": 1
+      },
+      "browser": "159.0.4402.78"
+    },
+    {
+      "repo": "Choices-js/Choices",
+      "pr": 1391,
+      "title": "Text input dropdown accessibility",
+      "versions": [
+        "choices-stable",
+        "choices-new"
+      ],
+      "input": 9,
+      "strategy": "linear",
+      "kept": [
+        9
+      ],
+      "trials": 10,
+      "probes": 10,
+      "contexts": 25,
+      "elapsedMs": 10078,
+      "confirm": 3,
+      "limited": false,
+      "statusCounts": {
+        "match": 9,
+        "before/different": 1
+      },
+      "browser": "159.0.4402.78"
+    },
+    {
+      "repo": "Choices-js/Choices",
+      "pr": 1400,
+      "title": "Keyboard navigation after Escape",
+      "versions": [
+        "choices-stable",
+        "choices-new"
+      ],
+      "input": 13,
+      "strategy": "chunks",
+      "kept": [
+        7,
+        10,
+        11,
+        12,
+        13
+      ],
+      "trials": 19,
+      "probes": 19,
+      "contexts": 32,
+      "elapsedMs": 20594,
+      "confirm": 3,
+      "limited": false,
+      "statusCounts": {
+        "match": 5,
+        "before/different": 7,
+        "before/blocked-step-8": 1,
+        "after/blocked-step-11": 2,
+        "before/blocked-step-9": 1,
+        "before/blocked-step-11": 1,
+        "before/blocked-step-10": 1,
+        "before/blocked-step-12": 1
+      },
+      "browser": "159.0.4402.78"
+    },
+    {
+      "repo": "Choices-js/Choices",
+      "pr": 1400,
+      "title": "Keyboard navigation after Escape",
+      "versions": [
+        "choices-stable",
+        "choices-new"
+      ],
+      "input": 13,
+      "strategy": "linear",
+      "kept": [
+        7,
+        10,
+        11,
+        12,
+        13
+      ],
+      "trials": 17,
+      "probes": 17,
+      "contexts": 33,
+      "elapsedMs": 20011,
+      "confirm": 3,
+      "limited": false,
+      "statusCounts": {
+        "match": 9,
+        "before/different": 3,
+        "before/blocked-step-8": 1,
+        "before/blocked-step-9": 1,
+        "before/blocked-step-10": 1,
+        "after/blocked-step-11": 1,
+        "before/blocked-step-12": 1
+      },
+      "browser": "159.0.4402.78"
+    },
+    {
+      "repo": "iamkun/dayjs",
+      "pr": 2231,
+      "title": "Four-digit year padding",
+      "versions": [
+        "date-7",
+        "date-9"
+      ],
+      "input": 12,
+      "strategy": "chunks",
+      "kept": [
+        9,
+        10
+      ],
+      "trials": 10,
+      "probes": 10,
+      "contexts": 20,
+      "elapsedMs": 8889,
+      "confirm": 3,
+      "limited": false,
+      "statusCounts": {
+        "match": 4,
+        "before/different": 6
+      },
+      "browser": "159.0.4402.78"
+    },
+    {
+      "repo": "iamkun/dayjs",
+      "pr": 2231,
+      "title": "Four-digit year padding",
+      "versions": [
+        "date-7",
+        "date-9"
+      ],
+      "input": 12,
+      "strategy": "linear",
+      "kept": [
+        9,
+        10
+      ],
+      "trials": 18,
+      "probes": 18,
+      "contexts": 35,
+      "elapsedMs": 17132,
+      "confirm": 3,
+      "limited": false,
+      "statusCounts": {
+        "match": 11,
+        "before/different": 7
+      },
+      "browser": "159.0.4402.78"
+    },
+    {
+      "repo": "iamkun/dayjs",
+      "pr": 2367,
+      "title": "Fractional millisecond duration",
+      "versions": [
+        "date-9",
+        "date-15"
+      ],
+      "input": 12,
+      "strategy": "chunks",
+      "kept": [
+        9,
+        10
+      ],
+      "trials": 10,
+      "probes": 10,
+      "contexts": 20,
+      "elapsedMs": 8995,
+      "confirm": 3,
+      "limited": false,
+      "statusCounts": {
+        "match": 4,
+        "before/different": 6
+      },
+      "browser": "159.0.4402.78"
+    },
+    {
+      "repo": "iamkun/dayjs",
+      "pr": 2367,
+      "title": "Fractional millisecond duration",
+      "versions": [
+        "date-9",
+        "date-15"
+      ],
+      "input": 12,
+      "strategy": "linear",
+      "kept": [
+        9,
+        10
+      ],
+      "trials": 18,
+      "probes": 18,
+      "contexts": 35,
+      "elapsedMs": 16005,
+      "confirm": 3,
+      "limited": false,
+      "statusCounts": {
+        "match": 11,
+        "before/different": 7
+      },
+      "browser": "159.0.4402.78"
+    },
+    {
+      "repo": "iamkun/dayjs",
+      "pr": 2878,
+      "title": "Australian ordinal dates",
+      "versions": [
+        "date-15",
+        "date-18"
+      ],
+      "input": 12,
+      "strategy": "chunks",
+      "kept": [
+        9,
+        10
+      ],
+      "trials": 10,
+      "probes": 10,
+      "contexts": 20,
+      "elapsedMs": 8950,
+      "confirm": 3,
+      "limited": false,
+      "statusCounts": {
+        "match": 4,
+        "before/different": 6
+      },
+      "browser": "159.0.4402.78"
+    },
+    {
+      "repo": "iamkun/dayjs",
+      "pr": 2878,
+      "title": "Australian ordinal dates",
+      "versions": [
+        "date-15",
+        "date-18"
+      ],
+      "input": 12,
+      "strategy": "linear",
+      "kept": [
+        9,
+        10
+      ],
+      "trials": 18,
+      "probes": 18,
+      "contexts": 35,
+      "elapsedMs": 16443,
+      "confirm": 3,
+      "limited": false,
+      "statusCounts": {
+        "match": 11,
+        "before/different": 7
+      },
+      "browser": "159.0.4402.78"
+    },
+    {
+      "repo": "iamkun/dayjs",
+      "pr": 2930,
+      "title": "Italian relative time",
+      "versions": [
+        "date-18",
+        "date-20"
+      ],
+      "input": 12,
+      "strategy": "chunks",
+      "kept": [
+        9,
+        10
+      ],
+      "trials": 10,
+      "probes": 10,
+      "contexts": 20,
+      "elapsedMs": 8623,
+      "confirm": 3,
+      "limited": false,
+      "statusCounts": {
+        "match": 4,
+        "before/different": 6
+      },
+      "browser": "159.0.4402.78"
+    },
+    {
+      "repo": "iamkun/dayjs",
+      "pr": 2930,
+      "title": "Italian relative time",
+      "versions": [
+        "date-18",
+        "date-20"
+      ],
+      "input": 12,
+      "strategy": "linear",
+      "kept": [
+        9,
+        10
+      ],
+      "trials": 18,
+      "probes": 18,
+      "contexts": 35,
+      "elapsedMs": 16341,
+      "confirm": 3,
+      "limited": false,
+      "statusCounts": {
+        "match": 11,
+        "before/different": 7
+      },
+      "browser": "159.0.4402.78"
+    },
+    {
+      "repo": "iamkun/dayjs",
+      "pr": 3012,
+      "title": "Partial locale format update",
+      "versions": [
+        "date-18",
+        "date-20"
+      ],
+      "input": 12,
+      "strategy": "chunks",
+      "kept": [
+        9,
+        10
+      ],
+      "trials": 10,
+      "probes": 10,
+      "contexts": 20,
+      "elapsedMs": 8602,
+      "confirm": 3,
+      "limited": false,
+      "statusCounts": {
+        "match": 4,
+        "before/different": 6
+      },
+      "browser": "159.0.4402.78"
+    },
+    {
+      "repo": "iamkun/dayjs",
+      "pr": 3012,
+      "title": "Partial locale format update",
+      "versions": [
+        "date-18",
+        "date-20"
+      ],
+      "input": 12,
+      "strategy": "linear",
+      "kept": [
+        9,
+        10
+      ],
+      "trials": 18,
+      "probes": 18,
+      "contexts": 35,
+      "elapsedMs": 16717,
+      "confirm": 3,
+      "limited": false,
+      "statusCounts": {
+        "match": 11,
+        "before/different": 7
+      },
+      "browser": "159.0.4402.78"
+    },
+    {
+      "repo": "iamkun/dayjs",
+      "pr": 3016,
+      "title": "Unsupported year format token",
+      "versions": [
+        "date-20",
+        "date-21"
+      ],
+      "input": 12,
+      "strategy": "chunks",
+      "kept": [
+        9,
+        10
+      ],
+      "trials": 10,
+      "probes": 10,
+      "contexts": 20,
+      "elapsedMs": 8498,
+      "confirm": 3,
+      "limited": false,
+      "statusCounts": {
+        "match": 4,
+        "before/different": 6
+      },
+      "browser": "159.0.4402.78"
+    },
+    {
+      "repo": "iamkun/dayjs",
+      "pr": 3016,
+      "title": "Unsupported year format token",
+      "versions": [
+        "date-20",
+        "date-21"
+      ],
+      "input": 12,
+      "strategy": "linear",
+      "kept": [
+        9,
+        10
+      ],
+      "trials": 18,
+      "probes": 18,
+      "contexts": 35,
+      "elapsedMs": 15065,
+      "confirm": 3,
+      "limited": false,
+      "statusCounts": {
+        "match": 11,
+        "before/different": 7
+      },
+      "browser": "159.0.4402.78"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+---
+name: repropair
+description: Reduce a trusted local Playwright trace or browser journey to a short regression test. Use when reproducing a UI bug, comparing a broken and a patched build, or preparing a Playwright reproducer for a bug report.
+---
+
+Use an installed ReproPair CLI, a local project binary, or `node bin/repropair.mjs` from its checkout. Do not download an unrelated package by name. The source lives at https://github.com/sqa2022/repropair.
+
+Identify the local start URL and one outcome the user can observe, including its exact broken and intended values. If the user has a fix, obtain a second local URL. Both builds must start from the same fixture state. Each trial can repeat writes. Use disposable test data, never a shared or production account. Fresh browser contexts do not undo server-side writes.
+
+For a trusted single-page Playwright archive, pass the reference builds and outcome explicitly. Replace the examples with the actual values.
+
+```sh
+repropair trace trace.zip --before http://127.0.0.1:3000/cart --after http://127.0.0.1:3001/cart --target "#result" --broken "Removed Coffee" --fixed "Removed Oats" --out out/repro
+```
+
+For a journey JSON, use `repropair reduce journey.json --out out/repro`. Pick an empty directory. Add `--before-only` if there is no patched build. In that case the test targets the expected behavior and should fail on the broken build.
+
+If the original fails to replay, check the selected outcome, initial data, selector and readiness marker. Use a visible `--ready` selector for delayed state. Preserve the original expectation. If repeated runs disagree, report the disagreement. Don't keep retrying until a case passes.
+
+Examine `search.json` for budget limits and `minimal.json` for retained steps. Run `regression.spec.mjs` with the project's Playwright Test setup against both local builds when available, overriding `REPROPAIR_URL` per invocation. The old build should fail on the specified outcome. Timeouts or missing elements do not verify a fix.
+
+Return the observed before/after values and the paths to the spec and report. Only include screenshots on request. Review selectors, URLs, assertions and any images before sharing. Keep raw traces local unless the user explicitly authorizes disclosure.

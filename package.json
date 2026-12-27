@@ -1,0 +1,32 @@
+{
+  "name": "repropair",
+  "version": "0.1.0",
+  "description": "Reduce a browser journey until the same steps demonstrate the bug and its fix.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "SEE LICENSE IN LICENSE",
+  "repository": "github:sqa2022/repropair",
+  "bin": {
+    "repropair": "bin/repropair.mjs"
+  },
+  "exports": "./src/index.mjs",
+  "files": [
+    "src",
+    "bin",
+    "example",
+    "README.zh-CN.md",
+    "LICENSE",
+    "skills/repropair/SKILL.md"
+  ],
+  "scripts": {
+    "test": "node --test --test-concurrency=1 test/unit.test.mjs test/browser.test.mjs",
+    "demo": "node bin/repropair.mjs demo",
+    "bench": "node bench/run.mjs"
+  },
+  "dependencies": {
+    "@playwright/test": "1.66.1",
+    "yauzl": "3.4.0"
+  }
+}
