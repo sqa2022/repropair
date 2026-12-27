@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { spawn } from 'node:child_process'
 import { parseTrace, selectFailure } from '../src/trace.mjs'
 import { run, save, spec, recordIn, launch, reduce } from '../src/index.mjs'
-import { serve } from '../example/server.mjs'
+import { serve } from './fixture.mjs'
 import { inspect } from '../src/diagnose.mjs'
 
 const click = {
@@ -121,24 +121,18 @@ test(
       after: s.after,
       onReady: async (p) => {
         p.setDefaultTimeout(3500)
-        for (const selector of [
-          '#more-tea',
-          '#todo',
-          '#drop-oats',
-          '#repropair-recorder #pick',
-          '#result'
-        ])
+        for (const selector of ['#count', '#active', '#api', '#repropair-recorder #pick', '#result'])
           await p.locator(selector).click()
-        await p.locator('#repropair-recorder #correct').fill('Removed Oats')
+        await p.locator('#repropair-recorder #correct').fill('Restarted API')
         await p.locator('#repropair-recorder button[type=submit]').click()
       }
     })
     assert.equal(journey.steps.length, 3)
-    assert.equal(journey.check.broken, 'Removed Coffee')
+    assert.equal(journey.check.broken, 'Restarted cache')
     const r = await run(journey, { ...opts, screenshots: true, strategy: 'tail' })
     assert.deepEqual(r.found.kept, [1, 2])
     assert.equal(r.targets.before.length, 2)
-    assert.match(spec(r), /page\.locator\("#todo"\)\.click\(\)/)
+    assert.match(spec(r), /page\.locator\("#active"\)\.click\(\)/)
     const out = await save(r, join(dir, 'run'))
     const p = await browser.newPage({ viewport: { width: 390, height: 810 } })
     const errors = []
@@ -205,7 +199,7 @@ test('a page exception needs an exact message and a positive patched outcome', a
           ? "throw Error('wrong-error')"
           : req.url === '/blank'
             ? 'void 0'
-            : "throw Error('cart unavailable')"
+            : "throw Error('service unavailable')"
     res.end(
       '<button>Save</button><output>Idle</output><script>document.querySelector("button").onclick=()=>{' +
         js +
@@ -223,7 +217,7 @@ test('a page exception needs an exact message and a positive patched outcome', a
     before: base + '/bug',
     after: base + '/fixed',
     steps: [{ action: 'click', target: 'button' }],
-    check: { kind: 'pageerror', target: 'output', broken: 'cart unavailable', fixed: 'Saved' }
+    check: { kind: 'pageerror', target: 'output', broken: 'service unavailable', fixed: 'Saved' }
   }
   const opts = { browser, repeat: 1, confirm: 1, observe: 220, settle: 50 }
   const r = await run(j, opts)

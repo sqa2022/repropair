@@ -10,7 +10,7 @@ const escape = (s) =>
     .replaceAll('"', '&quot;')
 const describe = (a) =>
   a.label || [a.action, a.target, a.action === 'press' ? a.value : ''].join(' ').trim()
-const words = (lang) => (en, cn) => (lang === 'zh' ? cn : en)
+
 const md = (s) =>
   String(s)
     .replace(/\s+/g, ' ')
@@ -20,78 +20,63 @@ const arrow =
 const tick =
   '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10" cy="10" r="8.5"/><path d="m5.8 10 2.9 3 5.6-6"/></svg>'
 
-function deletionReason(j, f, id, t) {
+function deletionReason(j, f, id) {
   const signature = f.kept.filter((i) => i !== id).join(',')
   const status = f.history?.find((x) => x.ids.join(',') === signature)?.status || ''
-  const build = status.startsWith('after/') ? t('The patched build', '新版') : t('The old build', '旧版')
+  const build = status.startsWith('after/') ? 'The patched build' : 'The old build'
   if (status.includes('blocked-step-'))
-    return (
-      build +
-      t(' cannot perform “', '无法执行「') +
-      describe(j.steps[Number(status.split('-').pop()) - 1]) +
-      t('”.', '」。')
-    )
-  if (status === 'before/opposite')
-    return t('The old build already gives the right answer.', '旧版也得到了正确结果。')
-  if (status === 'after/opposite')
-    return t('The patched build still shows the bug.', '新版仍然出现原错。')
-  if (status === 'before/different')
-    return t('The old build gives a different result.', '旧版出现了另一种结果。')
-  if (status === 'after/different')
-    return t('The patched build gives a different result.', '新版没有得到预期结果。')
-  if (status === 'before/no-exception') return t('The exception disappears.', '原来的异常消失了。')
-  if (status.includes('unstable'))
-    return t('Replays disagree. Keep this step.', '多次回放不一致，保留这一步。')
-  if (status.endsWith('/missing')) return build + t(' has no readable result.', '没有可读取的结果。')
-  if (status.endsWith('/check')) return build + t(' never reached the check.', '没能完成检查。')
-  if (status.endsWith('/page-error'))
-    return build + t(' throws an unexpected exception.', '抛出了意外异常。')
-  return status || t('Not checked', '未检查')
+    return build + ' cannot perform “' + describe(j.steps[Number(status.split('-').pop()) - 1]) + '”.'
+  if (status === 'before/opposite') return 'The old build returns the expected value.'
+  if (status === 'after/opposite') return 'The patched build still shows the bug.'
+  if (status === 'before/different') return 'The old build gives a different result.'
+  if (status === 'after/different') return 'The patched build gives a different result.'
+  if (status === 'before/no-exception') return 'The exception disappears.'
+  if (status.includes('unstable')) return 'Replays disagree. Keep this step.'
+  if (status.endsWith('/missing')) {
+    if (j.check.kind === 'attribute')
+      return build + ' has no ' + j.check.attribute + ' attribute on ' + j.check.target + '.'
+    return build + ' has no visible match for ' + j.check.target
+  }
+  if (status.endsWith('/check')) return build + ' never reached the check.'
+  if (status.endsWith('/page-error')) return build + ' throws an unexpected exception.'
+  return status || 'Not checked'
 }
 
-export function brief({ journey: j, found: f, confirm }, lang = 'en') {
-  const t = words(lang)
+export function brief({ journey: j, found: f, confirm }) {
   return [
     '# ' + md(j.title),
     '',
-    ...(j.setup.length
-      ? ['## ' + t('Setup', '准备操作'), '', ...j.setup.map((a) => '- ' + md(describe(a))), '']
-      : []),
-    '## ' + t('Steps to reproduce', '复现步骤'),
+    ...(j.setup.length ? ['## Setup', '', ...j.setup.map((a) => '- ' + md(describe(a))), ''] : []),
+    '## Steps to reproduce',
     '',
     ...(f.kept.length
       ? f.kept.map((i, k) => k + 1 + '. ' + md(describe(j.steps[i])))
-      : [t('Check on load.', '加载页面后直接检查。')]),
+      : ['Check on load.']),
     '',
-    '- ' + t('Observed', '实际结果') + ' — ' + md(JSON.stringify(j.check.broken)),
-    '- ' + t('Expected', '预期结果') + ' — ' + md(JSON.stringify(j.check.fixed)),
-    '- ' + t('Check', '检查项') + ' — ' + md(j.check.target) + ' (' + j.check.kind + ')',
+    '- Observed — ' + md(JSON.stringify(j.check.broken)),
+    '- Expected — ' + md(JSON.stringify(j.check.fixed)),
+    '- Check — ' + md(j.check.target) + ' (' + j.check.kind + ')',
     '',
     j.after
-      ? t('Confirmed on both builds', '两个版本均已确认') + ' × ' + confirm
-      : t('Reproduced on the original build only', '仅验证旧版') + ' × ' + confirm,
-    ...(f.limited ? [t('Search budget reached.', '搜索次数已用完。')] : []),
+      ? 'Confirmed on both builds × ' + confirm
+      : 'Reproduced on the original build only × ' + confirm,
+    ...(f.limited ? ['Search budget reached.'] : []),
     '',
     '[ReproPair](https://github.com/sqa2022/repropair)',
     ''
   ].join('\n')
 }
 
-export function report(result, lang = 'en') {
+export function report(result) {
   const { journey: j, found: f, confirm, frames = {}, targets = {}, opens } = result
-  const t = words(lang),
-    e = escape
+
+  const e = escape
   const selected = new Set(f.kept)
   const n = f.kept.length
   const verify = f.strategy === 'verify'
   const pictures = !!frames.before?.length
   const live = pictures && n > 0
-  const name = (side) =>
-    side === 'before'
-      ? t('Before', '修复前')
-      : j.after
-        ? t('After', '修复后')
-        : t('Expected, untested', '预期值，未验证新版')
+  const name = (side) => (side === 'before' ? 'Before' : j.after ? 'After' : 'Expected, untested')
   const tab = (label, i) =>
     '<button data-index="' +
     i +
@@ -101,8 +86,7 @@ export function report(result, lang = 'en') {
     (i ? '<span class="num">' + i + '.</span> ' : '') +
     e(label) +
     '</button>'
-  const tabs =
-    tab(t('Start', '初始状态'), 0) + f.kept.map((id, k) => tab(describe(j.steps[id]), k + 1)).join('')
+  const tabs = tab('Start', 0) + f.kept.map((id, k) => tab(describe(j.steps[id]), k + 1)).join('')
   const pct = (v, size) => Math.max(0, Math.min(100, (100 * v) / size)).toFixed(3) + '%'
   function target(side, i) {
     const b = targets[side]?.[i]
@@ -167,42 +151,35 @@ export function report(result, lang = 'en') {
     i + 1 + ' · ' + row.status,
     row.ids.map((id) => id + 1).join(', ') || '∅'
   ])
-  const probe = verify
-    ? t('Replay only', '只回放')
-    : f.limited
-      ? t('Partial search', '搜索未完成')
-      : t('Single deletions checked', '已逐一试删')
-  const skipped = f.kept.map((id, i) => [
-    i + 1 + '. ' + describe(j.steps[id]),
-    deletionReason(j, f, id, t)
-  ])
+  const probe = verify ? 'Replay only' : f.limited ? 'Partial search' : 'Search log'
+  const skipped = f.kept.map((id, i) => [i + 1 + '. ' + describe(j.steps[id]), deletionReason(j, f, id)])
   return `<!doctype html>
-<html lang="${t('en', 'zh-CN')}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>${e(j.title)} · ReproPair</title>
 <style>${css}</style>
 <main><header><div class="brand"><svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="#171717" stroke-width="2.4"><rect x="2" y="5" width="11" height="20" rx="2"/><rect x="17" y="5" width="11" height="20" rx="2"/><path d="M5 15h5m10 0h5m-2.5-2.5v5"/></svg>ReproPair</div>
-<div class="actions"><button id="copy"><span>${t('Copy steps', '复制复现步骤')}</span></button><button id="download">${t('Save Markdown', '保存 Markdown')}</button></div></header>
-<div class="title-row"><h1>${e(j.title)}</h1><span class="metrics">${verify ? '' : j.steps.length + ' → '}${n} ${t(n === 1 ? 'step' : 'steps', '步')}</span></div>
-${f.limited ? '<p class="warning">' + t('Candidate budget exhausted. Further cuts may be possible.', '已达到搜索预算，可能还能继续缩短。') + '</p>' : ''}
+<div class="actions"><button id="copy"><span>Copy steps</span></button><button id="download">Save Markdown</button></div></header>
+<div class="title-row"><h1>${e(j.title)}</h1><span class="metrics">${verify ? '' : j.steps.length + ' → '}${n} ${n === 1 ? 'step' : 'steps'}</span></div>
+${f.limited ? '<p class="warning">Candidate budget exhausted. Further cuts may be possible.</p>' : ''}
 ${
   live
     ? `<div class="bar"><nav class="tabs">${tabs}</nav><div class="controls">
-<button id="prev" aria-label="${t('Previous', '上一步')}" style="transform:rotate(180deg)">${arrow}</button>
-<button id="play" class="play"><span>${t('Play', '播放')}</span></button>
-<button id="next" aria-label="${t('Next', '下一步')}">${arrow}</button></div></div>`
+<button id="prev" aria-label="Previous" style="transform:rotate(180deg)">${arrow}</button>
+<button id="play" class="play"><span>Play</span></button>
+<button id="next" aria-label="Next">${arrow}</button></div></div>`
     : simpleActions
 }
 <section>${column('before')}${column('after')}</section>
-<div class="meta"><h2>${tick}${confirm}/${confirm} ${j.after ? t('paired replays', '双版本复验通过') : t('before-only replays', '仅验证旧版')}</h2>
+<div class="meta"><h2>${tick}${confirm}/${confirm} ${j.after ? 'paired replays' : 'before-only replays'}</h2>
 ${live ? '<b id="caption" aria-live="polite"></b>' : ''}
 <code>${e(j.check.target)} · ${e(j.check.kind)}</code></div>
-${j.setup.length ? '<details open><summary>' + t('Setup', '准备操作') + '</summary><ol>' + j.setup.map((a) => '<li>' + e(describe(a)) + '</li>').join('') + '</ol></details>' : ''}
-${n && !verify ? '<details open><summary>' + t('What happens if you skip a step?', '少做一步会怎样？') + '</summary>' + table(skipped) + '</details>' : ''}
-<details><summary>${t('Original actions', '原始操作')} · ${j.steps.length}</summary><ol>${steps}</ol></details>
-<details><summary>${probe} · ${f.trials} ${t('candidates', '组候选')} · ${opens} ${t('contexts', '个隔离环境')}</summary>
-${verify ? '' : table(Object.entries(f.counts)) + '<p>' + t('Trial and result on the left. Retained original positions on the right.', '左侧为尝试编号和结果，右侧为保留的原始步骤编号。') + '</p>' + table(attempts, 'trials')}</details></main>
-<dialog><button>${t('Close', '关闭')}</button><img id="full" alt=""></dialog>
-<textarea hidden id="brief">${e(brief(result, lang))}</textarea>
+${j.setup.length ? '<details open><summary>Setup</summary><ol>' + j.setup.map((a) => '<li>' + e(describe(a)) + '</li>').join('') + '</ol></details>' : ''}
+${n && !verify ? '<details open><summary>Effect of removing each action</summary>' + table(skipped) + '</details>' : ''}
+<details><summary>Original actions · ${j.steps.length}</summary><ol>${steps}</ol></details>
+<details><summary>${probe} · ${f.trials} candidates · ${opens} contexts</summary>
+${verify ? '' : table(Object.entries(f.counts)) + '<p>Trial status and retained positions (1-based).</p>' + table(attempts, 'trials')}</details></main>
+<dialog><button>Close</button><img id="full" alt=""></dialog>
+<textarea hidden id="brief">${e(brief(result))}</textarea>
 <script>(${viewer.toString()})()</script></html>`
 }

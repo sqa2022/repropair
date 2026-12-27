@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util'
-import { readFile, readdir, mkdir, writeFile } from 'node:fs/promises'
+import { readFile, readdir } from 'node:fs/promises'
 import { resolve, join } from 'node:path'
-import { launch, run, save, capture, fromTrace } from '../src/index.mjs'
+import { launch, run, save, fromTrace } from '../src/index.mjs'
 import { selectFailure } from '../src/trace.mjs'
+import { savedRun, saveFailure } from '../src/artifacts.mjs'
 import { diagnose, inspect } from '../src/diagnose.mjs'
 import { record } from '../src/record.mjs'
 import { serve } from '../example/server.mjs'
 
-const help = `ReproPair · short browser regressions
-  repropair demo [--out out/demo] [--lang zh]
+const help = `ReproPair · Playwright trace reduction
+  repropair demo [--out out/demo] [--json]
   repropair serve [--port 4173]
   repropair reduce path/to/journey.json [--after URL]
   repropair inspect trace.zip [--show-values] [--json]
@@ -28,7 +29,6 @@ Use resettable localhost fixtures. Confirmations create fresh browser contexts.
   --observe MS          Outcome window, default 500
   --settle MS           Required stable time, default 100
   --screenshots         Include viewport images in the offline report (automatic for demo)
-  --lang en|zh          Report language
   --before/--after URL  Override the local test URLs
   --before-only         Keep just the broken build
   --failure N           Use a specific failed assertion, numbered from 1
@@ -47,12 +47,14 @@ let machine = process.argv.slice(2).includes('--json')
 const log = (...args) => {
   if (!machine) console.log(...args)
 }
+function emit(result) {
+  console.log(JSON.stringify({ schemaVersion: 1, ...result }))
+}
 async function main() {
   const opts = {}
   for (const k of [
     'failure',
     'out',
-    'lang',
     'channel',
     'port',
     'before',
@@ -89,7 +91,7 @@ async function main() {
     throw Error('Invalid arguments. Run repropair --help.')
   if (command === 'inspect') {
     const summary = inspect(await fromTrace(path), v['show-values'])
-    if (machine) return console.log(JSON.stringify(summary))
+    if (machine) return emit({ ok: true, state: 'inspected', ...summary })
     log(
       summary.actions +
         ' actions, ' +
@@ -118,11 +120,10 @@ async function main() {
     throw Error('Check fields for reduce belong in the journey JSON')
   if (command === 'serve') {
     const s = await serve(Number(v.port ?? 4173))
-    console.log(s.before, s.after)
+    if (machine) emit({ ok: true, state: 'serving', before: s.before, after: s.after })
+    else log(s.before, s.after)
     return
   }
-  const lang = v.lang ?? 'en'
-  if (!['zh', 'en'].includes(lang)) throw Error('Use --lang en or --lang zh')
   if (v['before-only'] && v.after) throw Error('Choose --after or --before-only')
   if (command === 'demo' && (v.before || v.after))
     throw Error('Use reduce with your own journey instead of replacing the demo URLs')
@@ -145,41 +146,20 @@ async function main() {
   try {
     if (command === 'demo') {
       server = await serve()
-      const fixture = JSON.parse(
-        await readFile(new URL('../example/cart.json', import.meta.url), 'utf8')
-      )
+      const { demoJourney } = await import('../example/trace.mjs')
       browser = await launch(v.channel)
-      const recording = await capture(
-        browser,
-        { ...fixture, before: server.before, after: server.after },
-        async (page) => {
-          for (const a of fixture.steps) await page.locator(a.target).click()
-        }
+      journey = await demoJourney(browser, server)
+      log('Choices.js #1400 · 11.2.3 → 11.2.4')
+      log(
+        'Expected',
+        JSON.stringify(journey.check.fixed),
+        'at',
+        journey.check.target,
+        'but received',
+        JSON.stringify(journey.check.broken)
       )
-      journey = recording.journey
-      if (journey.steps.length !== fixture.steps.length)
-        throw Error('Expected all demo clicks to be recorded')
-      journey.steps.forEach((a, i) => {
-        if (a.target !== fixture.steps[i].target) throw Error('Replay target changed')
-        a.label = fixture.steps[i].label
-      })
-      if (lang === 'zh') {
-        journey.title = '点的是燕麦，删的是咖啡'
-        const labels = {
-          '#all': '查看全部',
-          '#todo': '只看待买',
-          '#done': '只看已买',
-          '#drop-oats': '删除燕麦'
-        }
-        for (const a of journey.steps) {
-          const [op, key] = a.target.slice(1).split('-')
-          a.label =
-            labels[a.target] ||
-            { coffee: '咖啡', oats: '燕麦', tea: '红茶' }[key] + (op === 'more' ? '加一份' : '减一份')
-        }
-      }
     } else if (command === 'record') {
-      const rec = await record(path, { after: v.after, channel: v.channel, lang })
+      const rec = await record(path, { after: v.after, channel: v.channel })
       journey = rec.journey
       config.inputs = rec.inputs
     } else if (command === 'trace') {
@@ -227,12 +207,7 @@ async function main() {
       result = await run(journey, { ...config, browser, channel: v.channel })
     } catch (err) {
       if (err.state) {
-        const failure = diagnose(err, journey)
-        await mkdir(output, { recursive: true })
-        await writeFile(join(output, 'failure.json'), JSON.stringify(failure, null, 2) + '\n', {
-          flag: 'wx'
-        })
-        err.diagnostic = { ...failure, output }
+        err.diagnostic = await saveFailure(diagnose(err, journey), output)
       }
       throw err
     } finally {
@@ -240,25 +215,12 @@ async function main() {
     }
     if (server) {
       // The short-lived demo server used a free port. The exported test targets the serve command.
-      result.journey.before = 'http://127.0.0.1:4173/broken'
-      if (journey.after) result.journey.after = 'http://127.0.0.1:4173/fixed'
+      result.journey.before = 'http://127.0.0.1:4173/11.2.3'
+      if (journey.after) result.journey.after = 'http://127.0.0.1:4173/11.2.4'
     }
-    await save(result, output, lang)
+    await save(result, output)
     const { kept, trials, limited } = result.found
-    if (machine)
-      console.log(
-        JSON.stringify({
-          ok: !limited,
-          output,
-          paired: !!journey.after,
-          original: journey.steps.length,
-          kept: kept.map((i) => i + 1),
-          trials,
-          confirm: result.confirm,
-          limited,
-          mode: result.found.strategy
-        })
-      )
+    if (machine) emit(savedRun(result, output))
     log(
       journey.steps.length +
         ' -> ' +
@@ -280,6 +242,7 @@ async function main() {
       log('Search budget reached. Further cuts may be possible.')
       process.exitCode = 3
     }
+    log(join(output, 'regression.spec.mjs'))
     log(join(output, 'report.html'))
   } finally {
     try {
@@ -292,7 +255,7 @@ async function main() {
 
 main().catch((e) => {
   const d = e.diagnostic ?? { ok: false, state: 'invalid', message: e.message }
-  if (machine) console.log(JSON.stringify(d))
+  if (machine) emit(d)
   else {
     console.error('repropair:', d.message)
     if (d.hint) console.error(d.hint)

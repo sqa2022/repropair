@@ -1,14 +1,13 @@
-# What counts as the same bug?
+# Preserving the failure during reduction
 
-An agent clicks through a grocery list and removes Oats. A test that only checks that the list got shorter will pass even if the app removed Coffee. A test of the final click alone will pass on both builds. The missing precondition is the filter.
+A UI test that compares only the selected value misses [Choices.js #1400](https://github.com/Choices-js/Choices/pull/1400). The selection stays on `linux-x64` in both versions. The highlight should move to `linux-arm64` after reopening the dropdown and pressing ArrowDown.
 
-ReproPair asks for two observations at the same point in the same sequence.
+| Observed state after the four retained actions | 11.2.3 | 11.2.4 |
+| --- | --- | --- |
+| Selected value | `linux-x64` | `linux-x64` |
+| Highlighted option | `linux-x64` | `linux-arm64` |
 
-| With the filter | Without the filter |
-| --- | --- |
-| Old build removes Coffee | Old build removes Oats |
-| Patched build removes Oats | Patched build removes Oats |
-| Keep this candidate | Reject this candidate |
+[The fixture](../example/index.html) loads each release from a pinned npm package with the same HTML, styles and options. [The original test](../example/trace.mjs) checks the highlighted option. Dropping the second open prevents the final keystroke. Dropping the final keystroke loses the observed failure. Both cuts are rejected.
 
 The [browser runner](../src/browser.mjs) tries the old build first. It stops early if any retained action is blocked or the outcome differs from the recorded failure. On a match, it opens a clean context for the patch and requires the intended value. Each accepted sequence has to pass twice by default. Three final confirmation pairs run outside the search cache. If the two builds share state on a server, the fixture still needs its own reset.
 
@@ -17,7 +16,7 @@ The [browser runner](../src/browser.mjs) tries the old build first. It stops ear
 | Reference | What we took from it | Where to look |
 | --- | --- | --- |
 | [ReproCut](https://github.com/RealJasonHu/reprocut/blob/main/src/reducer.js) | Recheck the original and the result. Make an unfinished search visible. ReproPair budgets unique candidates separately from confirmations. | [Search](../src/reduce.mjs), [exit codes](usage.md#automation) |
-| [ReproMin](https://github.com/robbyczgw-cla/repromin) | A shorter test can fail for an unrelated reason. Check failure identity before accepting a cut. Here the identity is an observable result, such as the name of the removed item. | [Checks](../src/journey.mjs), [negative tests](../test/browser.test.mjs) |
+| [ReproMin](https://github.com/robbyczgw-cla/repromin) | A shorter test can fail for an unrelated reason. Check failure identity before accepting a cut. Here the identity is an observable result, such as the text of the highlighted option. | [Checks](../src/journey.mjs), [negative tests](../test/browser.test.mjs) |
 | [fast-replay](https://github.com/mukhrr/fast-replay) | Let people record a local failure by hand. The user picks the wrong text on the page and supplies the expected text once. | [Recorder](../src/record.mjs) |
 | [Playwright Trace Viewer](https://playwright.dev/docs/trace-viewer) and [ProofShot](https://github.com/AmElmo/proofshot) | Link each action to what happened on screen. A single timeline moves through both builds. The report highlights the next target and explains the effect of omitting each step. | [Offline viewer](../src/report.mjs) |
 
@@ -37,4 +36,4 @@ The [placement control](../bench/positions.mjs) shows the cost of guessing where
 
 ## What the result establishes
 
-A passing pair demonstrates the chosen symptom and its expected replacement under the configured timeouts. Matching a string cannot identify the underlying cause. A delayed save can also fool a short observation window. Use a visible completion marker and check an outcome specific enough to distinguish the original bug. See the [Choices.js example](../bench/README.md) for a case where the selected option stays the same but the highlighted one changes.
+A passing pair demonstrates the chosen symptom and its expected replacement under the configured timeouts. Matching a string cannot identify the underlying cause. A delayed save can also fool a short observation window. Use a visible completion marker and check an outcome specific enough to distinguish the original bug. The [benchmark](../bench/README.md) records a separate, longer version of this fixture with an explicit inspection step.

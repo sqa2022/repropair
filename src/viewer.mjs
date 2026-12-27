@@ -2,8 +2,7 @@ export function viewer() {
   const $ = (s) => document.querySelector(s)
   const all = (s) => [...document.querySelectorAll(s)]
   const tabs = all('button[data-index]')
-  const zh = document.documentElement.lang === 'zh-CN'
-  const t = (en, cn) => (zh ? cn : en)
+
   const dialog = $('dialog')
   const body = $('#brief').textContent
   const download = () => {
@@ -19,10 +18,10 @@ export function viewer() {
     const text = label.textContent
     try {
       await navigator.clipboard.writeText(body)
-      label.textContent = t('Copied', '已复制')
+      label.textContent = 'Copied'
     } catch {
       download()
-      label.textContent = t('Saved .md', '已下载')
+      label.textContent = 'Saved .md'
     }
     setTimeout(() => (label.textContent = text), 1800)
   }
@@ -32,7 +31,7 @@ export function viewer() {
     if (!tabs.length) return
     clearInterval(timer)
     timer = null
-    $('#play span').textContent = t('Play', '播放')
+    $('#play span').textContent = 'Play'
   }
   function show(i, follow = true) {
     index = Math.max(0, Math.min(i, tabs.length - 1))
@@ -48,8 +47,8 @@ export function viewer() {
     const atEnd = index === tabs.length - 1
     all('.value').forEach((label) => (label.hidden = !atEnd))
     $('#caption').textContent = atEnd
-      ? t('Final state', '最终结果')
-      : t('Next action: ', '下一步　') + tabs[index + 1].textContent.trim()
+      ? 'Final state'
+      : 'Next action: ' + tabs[index + 1].textContent.trim()
     if (atEnd) stop()
   }
   function jump(i) {
@@ -62,7 +61,7 @@ export function viewer() {
   $('#play').onclick = () => {
     if (timer) return stop()
     if (index === tabs.length - 1) show(0)
-    $('#play span').textContent = t('Pause', '暂停')
+    $('#play span').textContent = 'Pause'
     timer = setInterval(() => show(index + 1), 1450)
   }
   document.addEventListener('keydown', (e) => {

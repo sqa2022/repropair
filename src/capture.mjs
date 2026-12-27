@@ -1,6 +1,6 @@
 import { isolated } from './browser.mjs'
 import { localURL } from './journey.mjs'
-import { fromTrace } from './trace.mjs'
+import { fromTrace, selectFailure } from './trace.mjs'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -22,14 +22,15 @@ export async function capture(
     await flow(page)
     await context.tracing.stop({ path: trace })
     const parsed = await fromTrace(trace, keepValues)
+    const selected = check ? { check, steps: parsed.steps } : selectFailure(parsed)
     return {
       journey: {
         before,
         after,
         title,
-        check,
+        check: selected.check,
         viewport: viewport ?? parsed.viewport,
-        steps: parsed.steps
+        steps: selected.steps
       },
       inputs: parsed.inputs
     }

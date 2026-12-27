@@ -6,7 +6,7 @@ Use a disposable local app. Run `node bin/repropair.mjs --help` for all flags. W
 
 ```sh
 npx repropair inspect trace.zip --json
-npx repropair trace trace.zip --before http://localhost:3000/cart --after http://localhost:3001/cart --failure 2
+npx repropair trace trace.zip --before http://localhost:3000/settings --after http://localhost:3001/settings --failure 2
 ```
 
 `inspect` reads the archive without opening the browser. It lists failure numbers (starting at 1), the number of preceding actions and which checks can be inferred. Add `--show-values` locally to view inferred selectors and outcomes. With `--json` the summary also lists input variable names. Keep the original ZIP private.
@@ -14,67 +14,59 @@ npx repropair trace trace.zip --before http://localhost:3000/cart --after http:/
 The importer looks for one final failed positive assertion with a literal expectation and a single consistent observed value. Supported comparisons are `toHaveText`, `toHaveCount`, `toHaveValue` and `toHaveAttribute`. The archive must include the comparison log. A specific `--failure N` uses the prefix through that assertion, excluding subsequent actions. Some traces contain only actions. Others have changing observations, regexes or negation. For these, give the full path an explicit check.
 
 ```sh
-npx repropair trace trace.zip --before http://localhost:3000/cart --after http://localhost:3001/cart --target "#result" --broken "Removed Coffee" --fixed "Removed Oats"
+npx repropair trace trace.zip --before http://localhost:3000/settings --after http://localhost:3001/settings --target "[role=status]" --broken "Save failed" --fixed "Saved"
 ```
 
 For asynchronous pages, add `--ready "#saved"` to wait for a visible marker. To check a count, add `--kind count`. To check an attribute, pass `--kind attribute --attribute aria-expanded`. Manual checks apply **after all imported actions**. Use either a failure number or a manual check.
 
 ## Recording by hand
 
-Try this with the demo server. Start `npx repropair serve`, then in another terminal run
-
 ```sh
-npx repropair record http://127.0.0.1:4173/broken --after http://127.0.0.1:4173/fixed --screenshots
+npx repropair record http://localhost:3000/settings --after http://localhost:3001/settings --screenshots
 ```
 
-Click **To buy**, remove **Oats**, press **Pick result** and click **Removed Coffee**. Type **Removed Oats** in the recorder and press **Replay**. The picker click stays out of the recording. Close the window to cancel.
+Reproduce the bug, select **Pick result** and click the incorrect text. Enter the expected text and press **Replay**. The picker click stays out of the recording. Close the window to cancel.
 
-The recorder handles clicks, ordinary text inputs, checkboxes, radio buttons, single selects and a few navigation keys in input fields. It expects visible text for the result. A full page reload or popup ends recording. Avoid credentials, uploads, contenteditable and multi-select controls. Use the JSON format for custom waits or observations.
+The recorder handles clicks, ordinary text inputs, checkboxes, radio buttons, single selects and navigation keys in input fields. It expects a visible text result. A full page reload or popup ends recording. Avoid credentials, uploads, contenteditable and multi-select controls. Use a Playwright trace or JSON journey for a dynamic selector such as the highlighted option in Choices.js.
 
-## Starting with an agent run
+## Node API
 
-If your test already emits a [Playwright trace](https://playwright.dev/docs/trace-viewer), use the `trace` command in the [quickstart](../README.md). The importer reads Playwright browser event streams from ZIPs, including Playwright Test failure archives. The ZIP must be trusted. Recording with the bundled Playwright version gives the most predictable results.
+For a tool-calling agent, start with [createTraceTool](../README.md#agent-api). The host supplies a trusted trace path and the URL of the old build. The patched build is optional. The tool reads the ZIP once and exposes only supported failure numbers as parameters. The host controls `out`, `channel`, `budget`, `repeat`, `confirm` and `strategy`. The runner should catch filesystem, browser startup and trace-format errors.
 
-For a Node agent using Playwright, wrap the browser actions in `capture`. Here is a complete example with the grocery server running. Save as an .mjs file in a project where the tarball is installed.
+For direct access to the steps, read the trace and pass the selected check to the reducer.
 
 ```js
-import { launch, capture, run, save } from 'repropair'
+import { fromTrace, selectFailure, run, save } from 'repropair'
 
-const browser = await launch()
-try {
-  const { journey, inputs } = await capture(browser, {
-    title: 'Remove a filtered grocery',
-    before: 'http://127.0.0.1:4173/broken',
-    after: 'http://127.0.0.1:4173/fixed',
-    check: { target: '#result', broken: 'Removed Coffee', fixed: 'Removed Oats' }
-  }, async page => {
-    await page.locator('#more-tea').click()
-    await page.getByRole('button', {name: 'To buy'}).click()
-    await page.locator('#drop-oats').click()
-  })
-  const result = await run(journey, {browser, inputs, screenshots: true})
-  await save(result, 'out/grocery')
-} finally {
-  await browser.close()
-}
+const trace = await fromTrace('trace.zip')
+const { check, steps } = selectFailure(trace) // optional second argument is a one-based failure number
+const result = await run({
+  before: 'http://localhost:3000/settings',
+  after: 'http://localhost:3001/settings',
+  viewport: trace.viewport,
+  steps, check
+}, { inputs: trace.inputs, screenshots: true })
+await save(result, 'out/repro')
 ```
 
-Capture navigates to the starting URL for you, records a temporary ZIP and removes it after import. Keep the flow linear. Record the actions that reach the bad state, then express the assertion in `check`.
+To record from a Node process, see [the demo source](../example/trace.mjs). `capture(browser, config, flow)` navigates to `config.before`, records a temporary ZIP and removes it after import. Give it an explicit `config.check` or handle the expected assertion failure inside the callback so the trace can be read. Unexpected errors should propagate.
 
 ## Writing a journey
 
+Start `npx repropair serve` and run the following JSON with `npx repropair reduce journey.json`.
+
 ```json
 {
-  "title": "Remove a filtered grocery",
-  "before": "http://127.0.0.1:4173/broken",
-  "after": "http://127.0.0.1:4173/fixed",
-  "setup": [{"action":"wait","target":"#all"}],
+  "title": "Choices.js #1400",
+  "before": "http://127.0.0.1:4173/11.2.3",
+  "after": "http://127.0.0.1:4173/11.2.4",
   "steps": [
-    {"action":"click","target":"#more-tea"},
-    {"action":"click","target":"#todo"},
-    {"action":"click","target":"#drop-oats"}
+    {"action":"click","target":".choices:not(.is-open) .choices__inner"},
+    {"action":"press","target":".choices.is-open input.choices__input--cloned","value":"Escape","until":".choices:not(.is-open) .choices__inner"},
+    {"action":"click","target":".choices:not(.is-open) .choices__inner"},
+    {"action":"press","target":".choices.is-open input.choices__input--cloned","value":"ArrowDown"}
   ],
-  "check": {"target":"#result","broken":"Removed Coffee","fixed":"Removed Oats"}
+  "check": {"target":".choices__item--choice.is-highlighted","broken":"linux-x64","fixed":"linux-arm64"}
 }
 ```
 
@@ -91,10 +83,14 @@ Capture navigates to the starting URL for you, records a temporary ZIP and remov
 
 ```sh
 npx repropair reduce path/to/journey.json --out out/first --json
-npx repropair verify out/first/minimal.json --after http://localhost:3001/cart --out out/followup --json
+npx repropair verify out/first/minimal.json --after http://localhost:3001/settings --out out/followup --json
 ```
 
-Use a fresh output directory for each run. `verify` skips the search and uses fresh confirmations only. `--before-only` removes a previously configured patch URL. The normal CLI prints progress on a terminal. `--json` emits one result for automation. On success, `kept` gives one-based positions. Check `paired` before treating a run as patch verification.
+Use a fresh output directory for each run. `verify` skips the search and uses fresh confirmations only. `--before-only` removes a previously configured patch URL. The normal CLI prints progress on a terminal. `--json` emits one result for automation. On success, `kept` gives one-based positions. Require `state === "paired"` for a completed two-build run.
+
+The version 1 result has `schemaVersion`, `ok` and `state`. For confirmed replays, `files` contains absolute paths to `spec`, `journey`, `steps`, `report` and `search`. Read `original`, `kept`, `trials`, `confirm`, `limited` and `mode` for the search summary. On replay rejection, `files.failure` points to the diagnostic. For example, `after/opposite` means the patch still produces the original failure. Literal assertion values stay out of this summary.
+
+The Node tool also returns `choose-failure` for an ambiguous trace, `manual-check` when no supported literal comparison exists, and `invalid` for an unknown parameter or unavailable failure number. These states skip browser execution. Use `tool.failures` to inspect the available checks. Keep the trace and resulting artifacts local unless you have reviewed them.
 
 | Exit | Meaning |
 | ---: | --- |

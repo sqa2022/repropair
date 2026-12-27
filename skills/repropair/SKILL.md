@@ -5,19 +5,21 @@ description: Reduce a trusted local Playwright trace or browser journey to a sho
 
 Use an installed ReproPair CLI, a local project binary, or `node bin/repropair.mjs` from its checkout. Do not download an unrelated package by name. The source lives at https://github.com/sqa2022/repropair.
 
-Identify the local start URL and one outcome the user can observe, including its exact broken and intended values. If the user has a fix, obtain a second local URL. Both builds must start from the same fixture state. Each trial can repeat writes. Use disposable test data, never a shared or production account. Fresh browser contexts do not undo server-side writes.
+If the host supplies `reduce_playwright_trace`, use it with `{}` for a single final assertion or `{"failure":2}` for a specific failure. The host has already bound the trace and local URLs. Read `files.spec` and `files.journey` from the result. Require `state: "paired"` for a completed two-build reduction. If the tool returns `choose-failure`, use the reported failure numbers. If it returns `manual-check`, switch to an explicit CLI comparison with the known outcome.
+
+For the CLI, identify the local start URL and one outcome the user can observe, including its exact broken and intended values. If the user has a fix, obtain a second local URL. Both builds must start from the same fixture state. Each trial can repeat writes. Use disposable test data, never a shared or production account. Fresh browser contexts do not undo server-side writes.
 
 Inspect a trusted single-page Playwright archive first. Keep literal values out of logs unless needed. For one final failed literal assertion with a consistent observation, let the tool infer the comparison.
 
 ```sh
 repropair inspect trace.zip --json
-repropair trace trace.zip --before http://127.0.0.1:3000/cart --after http://127.0.0.1:3001/cart --out out/repro --json
+repropair trace trace.zip --before http://127.0.0.1:3000/settings --after http://127.0.0.1:3001/settings --out out/repro --json
 ```
 
 If several failures appear, select the one that matches the reported bug with `--failure N`. If the ZIP lacks a suitable assertion, use an explicit comparison after the last action. Replace the example with the actual observations.
 
 ```sh
-repropair trace trace.zip --before http://127.0.0.1:3000/cart --after http://127.0.0.1:3001/cart --target "#result" --broken "Removed Coffee" --fixed "Removed Oats" --out out/repro
+repropair trace trace.zip --before http://127.0.0.1:3000/settings --after http://127.0.0.1:3001/settings --target "[role=status]" --broken "Save failed" --fixed "Saved" --out out/repro
 ```
 
 For a journey JSON, use `repropair reduce journey.json --out out/repro`. Pick an empty directory. Add `--before-only` if there is no patched build. In that case the test targets the expected behavior and should fail on the broken build.

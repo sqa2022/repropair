@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
-import { serve } from '../example/server.mjs'
+import { serve } from './fixture.mjs'
 import { launch, run, save, capture, spec, minimized } from '../src/index.mjs'
 import { isolated } from '../src/browser.mjs'
 
@@ -41,15 +41,15 @@ after(async () => {
   http?.close()
   if (temp) await rm(temp, { recursive: true, force: true })
 })
-const check = { target: '#result', broken: 'Removed Coffee', fixed: 'Removed Oats' }
+const check = { target: '#result', broken: 'Restarted cache', fixed: 'Restarted API' }
 const flow = (steps) => ({ before: server.before, after: server.after, steps, check })
 const clicks = (...ids) => ids.map((id) => ({ action: 'click', target: '#' + id }))
 
 test('real browser capture, two-build reduction, offline report and spec', async () => {
   const { journey } = await capture(browser, flow([]), async (page) => {
-    await page.locator('#more-tea').click()
-    await page.getByRole('button', { name: 'To buy' }).click()
-    await page.locator('#drop-oats').click()
+    await page.locator('#count').click()
+    await page.getByRole('button', { name: 'Active only' }).click()
+    await page.locator('#api').click()
   })
   const result = await run(journey, { ...opts, browser, screenshots: true })
   assert.deepEqual(result.found.kept, [1, 2])
@@ -62,24 +62,24 @@ test('real browser capture, two-build reduction, offline report and spec', async
     await p.goto(pathToFileURL(join(path, 'report.html')).href)
     await p.locator('button[data-index="0"]').click()
     assert.equal(await p.locator('figure[data-frame="0"] img:visible').count(), 2)
-    assert.match(await p.locator('body').innerText(), /right answer/)
+    assert.match(await p.locator('body').innerText(), /expected value/)
     assert.ok((await readFile(join(path, 'regression.spec.mjs'), 'utf8')).includes('@playwright/test'))
   } finally {
     await p.close()
   }
 })
 test('same broken result on the new build is rejected', async () => {
-  const j = flow(clicks('todo', 'drop-oats'))
+  const j = flow(clicks('active', 'api'))
   await assert.rejects(run({ ...j, after: server.before }, { ...opts, browser }), /after\/opposite/)
 })
 test('a missing target cannot count as a fix', async () => {
   await assert.rejects(run(flow(clicks('gone')), { ...opts, browser }), /blocked-step-1/)
 })
 test('a third outcome cannot count as the requested failure', async () => {
-  await assert.rejects(run(flow(clicks('drop-tea')), { ...opts, browser }), /before\/different/)
+  await assert.rejects(run(flow(clicks('worker')), { ...opts, browser }), /before\/different/)
 })
 test('before-only, a pinned setup and a zero-action reproducer', async () => {
-  const j = { ...flow([]), setup: clicks('todo', 'drop-oats'), after: undefined }
+  const j = { ...flow([]), setup: clicks('active', 'api'), after: undefined }
   const r = await run(j, { ...opts, browser })
   assert.equal(r.opens, 2)
   assert.equal(r.found.kept.length, 0)

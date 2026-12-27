@@ -1,7 +1,7 @@
 {
   "name": "repropair",
-  "version": "0.2.0",
-  "description": "Reduce a browser journey until the same steps demonstrate the bug and its fix.",
+  "version": "0.3.0",
+  "description": "Reduce a failing Playwright trace to a regression test checked on two builds.",
   "type": "module",
   "engines": {
     "node": ">=20"
@@ -16,7 +16,6 @@
     "src",
     "bin",
     "example",
-    "README.zh-CN.md",
     "LICENSE",
     "skills/repropair/SKILL.md"
   ],
@@ -27,6 +26,8 @@
   },
   "dependencies": {
     "@playwright/test": "1.66.1",
+    "choices-after": "npm:choices.js@11.2.4",
+    "choices-before": "npm:choices.js@11.2.3",
     "yauzl": "3.4.0"
   }
 }

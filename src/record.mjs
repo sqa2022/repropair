@@ -3,10 +3,9 @@ import { localURL, validate } from './journey.mjs'
 
 // Runs in one disposable page. Keyboard shortcuts and clicks inside the
 // recorder's shadow root never become part of the journey.
-function mount(lang) {
+function mount() {
   if (window !== window.top) return
-  const zh = lang === 'zh'
-  const t = (en, cn) => (zh ? cn : en)
+
   const shell = document.createElement('div')
   shell.id = 'repropair-recorder'
   shell.style.cssText = 'position:fixed;inset:auto 12px 14px;z-index:2147483647;pointer-events:none'
@@ -20,12 +19,12 @@ function mount(lang) {
   #status{flex:1;min-width:120px}[hidden]{display:none!important}#outline{position:fixed;outline:3px solid #111;box-shadow:inset 0 0 0 2px #fff;pointer-events:none}
   </style><div id="outline" hidden></div><aside>
   <section><strong>ReproPair</strong><span id="status"></span>
-  <button id="move">${t('Move bar', '移动面板')}</button>
-  <button id="pick" class="primary">${t('Pick result', '点选结果')}</button></section>
+  <button id="move">Move bar</button>
+  <button id="pick" class="primary">Pick result</button></section>
   <p id="notice"></p>
-  <form hidden><label for="correct">${t('Expected text', '正确结果')}</label><input id="correct" required autocomplete="off">
-  <button id="retry" type="button">${t('Pick again', '重选')}</button>
-  <button type="submit" class="primary">${t('Replay', '开始回放')}</button></form></aside>`
+  <form hidden><label for="correct">Expected text</label><input id="correct" required autocomplete="off">
+  <button id="retry" type="button">Pick again</button>
+  <button type="submit" class="primary">Replay</button></form></aside>`
   document.documentElement.append(shell)
   const el = (id) => root.getElementById(id)
   const form = root.querySelector('form')
@@ -34,7 +33,7 @@ function mount(lang) {
     check,
     failed = false
   function status() {
-    el('status').textContent = steps.length + t(' actions recorded', ' 步操作')
+    el('status').textContent = steps.length + ' actions recorded'
   }
   function fail(msg) {
     el('notice').textContent = msg
@@ -83,12 +82,9 @@ function mount(lang) {
     check = null
     el('outline').hidden = true
     el('notice').textContent = picking
-      ? t(
-          'Click the wrong text on the page. That click will be ignored.',
-          '请点页面上出错的文字。这次点击不会录入。'
-        )
+      ? 'Click the wrong text on the page. That click will be ignored.'
       : ''
-    el('pick').textContent = picking ? t('Cancel', '取消') : t('Pick result', '点选结果')
+    el('pick').textContent = picking ? 'Cancel' : 'Pick result'
     el('pick').hidden = false
   }
   el('pick').onclick = pick
@@ -129,14 +125,14 @@ function mount(lang) {
         stop(e)
         const text = n.innerText?.replace(/\s+/g, ' ').trim()
         if (!text) {
-          el('notice').textContent = t('Pick a visible text result.', '请点选一段可见的结果文字。')
+          el('notice').textContent = 'Pick a visible text result.'
           return
         }
         check = { target: selector(n), kind: 'text', broken: text }
         picking = false
         el('outline').hidden = true
         el('pick').hidden = true
-        el('notice').textContent = t('Observed “', '当前结果为「') + text + t('”', '」')
+        el('notice').textContent = 'Observed “' + text + '”'
         form.hidden = false
         el('correct').focus()
         return
@@ -161,12 +157,7 @@ function mount(lang) {
         n.isContentEditable ||
         n.matches('input[type=password],input[type=file],input[autocomplete=one-time-code]')
       )
-        return fail(
-          t(
-            'Private or unsupported input. Close this page and use a disposable fixture.',
-            '不录制密码、文件或富文本，请关闭页面后改用测试数据。'
-          )
-        )
+        return fail('Private or unsupported input. Close this page and use a disposable fixture.')
       if (n.matches('textarea,input:not([type=checkbox],[type=radio])'))
         add({ action: 'fill', target: selector(n), value: n.value })
     },
@@ -179,7 +170,7 @@ function mount(lang) {
       if (internal(e) || picking || check || failed) return
       if (n.matches('input[type=checkbox],input[type=radio]'))
         add({ action: n.checked ? 'check' : 'uncheck', target: selector(n) })
-      if (n.matches('select[multiple]')) return fail(t('Use a single select.', '暂不录制多选框。'))
+      if (n.matches('select[multiple]')) return fail('Use a single select.')
       if (n.matches('select')) add({ action: 'select', target: selector(n), value: n.value })
     },
     true
@@ -204,23 +195,17 @@ function mount(lang) {
     e.preventDefault()
     const fixed = el('correct').value.replace(/\s+/g, ' ').trim()
     if (!check || failed || !fixed || check.broken === fixed) {
-      el('notice').textContent = t(
-        'Choose a different expected result.',
-        '正确结果必须和现在的结果不同。'
-      )
+      el('notice').textContent = 'Choose a different expected result.'
       return
     }
     form.hidden = true
     await window.__repropairFinish({ check: { ...check, fixed }, steps })
   }
   status()
-  el('notice').textContent = t(
-    'Use test data. Reproduce the issue, then pick the incorrect text.',
-    '请用测试数据重现问题，然后点选出错的文字。'
-  )
+  el('notice').textContent = 'Use test data. Reproduce the issue, then pick the incorrect text.'
 }
 
-export async function recordIn(browser, before, { after, lang = 'en', onReady } = {}) {
+export async function recordIn(browser, before, { after, onReady } = {}) {
   const start = localURL(before)
   if (after) localURL(after)
   const viewport = { width: 1280, height: 820 }
@@ -249,7 +234,7 @@ export async function recordIn(browser, before, { after, lang = 'en', onReady } 
         reject(Error('Recording stopped on a full navigation. Use a single-page fixture.'))
     })
     context.on('page', () => reject(Error('Recording stopped on a popup')))
-    await page.evaluate(mount, lang)
+    await page.evaluate(mount)
     const [data] = await Promise.all([recording, onReady?.(page)])
     const inputs = {}
     for (const [i, a] of data.steps.entries())

@@ -11,7 +11,7 @@ export function spec(result) {
   return generateSpec(minimized(result), result.timing)
 }
 
-export async function save(result, path, lang = 'en') {
+export async function save(result, path) {
   const target = resolve(path)
   await mkdir(dirname(target), { recursive: true })
   const existing = await readdir(target).catch((e) => {
@@ -35,8 +35,8 @@ export async function save(result, path, lang = 'en') {
       'minimal.json': JSON.stringify(minimized(result), null, 2) + '\n',
       'search.json': JSON.stringify(data, null, 2) + '\n',
       'regression.spec.mjs': spec(result),
-      'repro.md': brief(result, lang),
-      'report.html': report(result, lang)
+      'repro.md': brief(result),
+      'report.html': report(result)
     }
     for (const [file, content] of Object.entries(files)) await writeFile(join(temp, file), content)
     if (existing) {
@@ -47,4 +47,36 @@ export async function save(result, path, lang = 'en') {
     await rm(temp, { recursive: true, force: true })
   }
   return target
+}
+
+// The CLI and the agent tool share one result format. Literal observations
+// stay in local files. Consumers can branch on state without parsing stdout.
+export function savedRun({ journey, found, confirm }, output) {
+  return {
+    schemaVersion: 1,
+    ok: !found.limited,
+    state: found.limited ? 'limited' : journey.after ? 'paired' : 'before-only',
+    files: {
+      spec: join(output, 'regression.spec.mjs'),
+      journey: join(output, 'minimal.json'),
+      steps: join(output, 'repro.md'),
+      report: join(output, 'report.html'),
+      search: join(output, 'search.json')
+    },
+    output,
+    paired: !!journey.after,
+    original: journey.steps.length,
+    kept: found.kept.map((i) => i + 1),
+    trials: found.trials,
+    confirm,
+    limited: found.limited,
+    mode: found.strategy
+  }
+}
+
+export async function saveFailure(failure, output) {
+  await mkdir(output, { recursive: true })
+  const file = join(output, 'failure.json')
+  await writeFile(file, JSON.stringify(failure, null, 2) + '\n', { flag: 'wx' })
+  return { schemaVersion: 1, ...failure, output, files: { failure: file } }
 }

@@ -1,10 +1,12 @@
 # Ten fixes, three search strategies
 
-Open a dropdown, press Escape, reopen it and press ArrowDown. Which item is highlighted? Choices.js 11.2.3 returns to Maple. In 11.2.4 the highlight moves to Mango. The chosen option is still Maple. [Upstream change](https://github.com/Choices-js/Choices/pull/1400) · [Interactive replay](https://github.com/sqa2022/repropair/releases/download/v0.2.0/choices-1400.html)
+After Escape, reopening the dropdown and pressing ArrowDown leaves Maple highlighted in Choices.js 11.2.3. In 11.2.4 the highlight moves to Mango. The chosen option is still Maple. [Upstream change](https://github.com/Choices-js/Choices/pull/1400)
 
 ![Choices.js replay](../docs/choices.png)
 
-The recording had 13 actions. Five survived, including a final click to read the highlight. The earlier two ArrowDown presses were unnecessary. In the visual replay, skipping the second open left no visible input for ArrowDown. Skipping ArrowDown lost the original symptom. All three fresh confirmations of the retained sequence agreed.
+The benchmark recording had 13 actions. Five survived, including a final click to read the highlight. The earlier two ArrowDown presses were unnecessary. In the visual replay, skipping the second open left no visible input for ArrowDown. Skipping ArrowDown lost the original symptom. All three fresh confirmations of the retained sequence agreed.
+
+The [CLI demo](../example/trace.mjs) uses a separate six-action Playwright trace for the same regression. It asserts directly on the highlighted element and has no inspection button. Its four retained actions are excluded from the totals below.
 
 ## Reproduce
 
