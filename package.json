@@ -1,6 +1,6 @@
 {
   "name": "repropair",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Reduce a browser journey until the same steps demonstrate the bug and its fix.",
   "type": "module",
   "engines": {
@@ -21,7 +21,7 @@
     "skills/repropair/SKILL.md"
   ],
   "scripts": {
-    "test": "node --test --test-concurrency=1 test/unit.test.mjs test/browser.test.mjs",
+    "test": "node --test --test-concurrency=1 test/unit.test.mjs test/browser.test.mjs test/upgrade.test.mjs",
     "demo": "node bin/repropair.mjs demo",
     "bench": "node bench/run.mjs"
   },

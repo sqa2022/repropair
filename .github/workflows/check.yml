@@ -21,5 +21,6 @@ jobs:
       - run: npx playwright install chromium
         if: runner.os == 'Windows'
       - run: npm test
+      - run: node test/check-trace.mjs
       - run: node bin/repropair.mjs demo --out out/ci
       - run: node test/check-spec.mjs out/ci

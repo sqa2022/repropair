@@ -1,0 +1,110 @@
+[
+  {
+    "placement": "early",
+    "strategy": "linear",
+    "trials": 190,
+    "retained": 2
+  },
+  {
+    "placement": "early",
+    "strategy": "chunks",
+    "trials": 14,
+    "retained": 2
+  },
+  {
+    "placement": "early",
+    "strategy": "tail",
+    "trials": 19,
+    "retained": 2
+  },
+  {
+    "placement": "late",
+    "strategy": "linear",
+    "trials": 66,
+    "retained": 2
+  },
+  {
+    "placement": "late",
+    "strategy": "chunks",
+    "trials": 9,
+    "retained": 2
+  },
+  {
+    "placement": "late",
+    "strategy": "tail",
+    "trials": 5,
+    "retained": 2
+  },
+  {
+    "placement": "ends",
+    "strategy": "linear",
+    "trials": 128,
+    "retained": 2
+  },
+  {
+    "placement": "ends",
+    "strategy": "chunks",
+    "trials": 29,
+    "retained": 2
+  },
+  {
+    "placement": "ends",
+    "strategy": "tail",
+    "trials": 29,
+    "retained": 2
+  },
+  {
+    "placement": "middle",
+    "strategy": "linear",
+    "trials": 128,
+    "retained": 2
+  },
+  {
+    "placement": "middle",
+    "strategy": "chunks",
+    "trials": 29,
+    "retained": 2
+  },
+  {
+    "placement": "middle",
+    "strategy": "tail",
+    "trials": 34,
+    "retained": 2
+  },
+  {
+    "placement": "sparse",
+    "strategy": "linear",
+    "trials": 233,
+    "retained": 5
+  },
+  {
+    "placement": "sparse",
+    "strategy": "chunks",
+    "trials": 89,
+    "retained": 5
+  },
+  {
+    "placement": "sparse",
+    "strategy": "tail",
+    "trials": 94,
+    "retained": 5
+  },
+  {
+    "placement": "dense",
+    "strategy": "linear",
+    "trials": 66,
+    "retained": 64
+  },
+  {
+    "placement": "dense",
+    "strategy": "chunks",
+    "trials": 128,
+    "retained": 64
+  },
+  {
+    "placement": "dense",
+    "strategy": "tail",
+    "trials": 133,
+    "retained": 64
+  }
+]

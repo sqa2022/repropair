@@ -1,75 +1,208 @@
-const escape = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-const describe = a => a.label || [a.action, a.target, a.action === 'press' ? a.value : ''].join(' ').trim()
+import { readFileSync } from 'node:fs'
+import { viewer } from './viewer.mjs'
 
-export function report({ journey:j, found:f, frames, confirm, opens }, lang = 'en') {
-  const zh = lang === 'zh'
-  const t = (en,cn) => zh ? cn : en
-  const paired = !!j.after
-  const shown = !!frames.before
-  const n = f.kept.length
+const css = readFileSync(new URL('./viewer.css', import.meta.url), 'utf8')
+const escape = (s) =>
+  String(s)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+const describe = (a) =>
+  a.label || [a.action, a.target, a.action === 'press' ? a.value : ''].join(' ').trim()
+const words = (lang) => (en, cn) => (lang === 'zh' ? cn : en)
+const md = (s) =>
+  String(s)
+    .replace(/\s+/g, ' ')
+    .replace(/([\\`*_\[\]<>#|~])/g, '\\$1')
+const arrow =
+  '<svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M7 3l7 7-7 7"/></svg>'
+const tick =
+  '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10" cy="10" r="8.5"/><path d="m5.8 10 2.9 3 5.6-6"/></svg>'
+
+function deletionReason(j, f, id, t) {
+  const signature = f.kept.filter((i) => i !== id).join(',')
+  const status = f.history?.find((x) => x.ids.join(',') === signature)?.status || ''
+  const build = status.startsWith('after/') ? t('The patched build', '新版') : t('The old build', '旧版')
+  if (status.includes('blocked-step-'))
+    return (
+      build +
+      t(' cannot perform “', '无法执行「') +
+      describe(j.steps[Number(status.split('-').pop()) - 1]) +
+      t('”.', '」。')
+    )
+  if (status === 'before/opposite')
+    return t('The old build already gives the right answer.', '旧版也得到了正确结果。')
+  if (status === 'after/opposite')
+    return t('The patched build still shows the bug.', '新版仍然出现原错。')
+  if (status === 'before/different')
+    return t('The old build gives a different result.', '旧版出现了另一种结果。')
+  if (status === 'after/different')
+    return t('The patched build gives a different result.', '新版没有得到预期结果。')
+  if (status === 'before/no-exception') return t('The exception disappears.', '原来的异常消失了。')
+  if (status.includes('unstable'))
+    return t('Replays disagree. Keep this step.', '多次回放不一致，保留这一步。')
+  if (status.endsWith('/missing')) return build + t(' has no readable result.', '没有可读取的结果。')
+  if (status.endsWith('/check')) return build + t(' never reached the check.', '没能完成检查。')
+  if (status.endsWith('/page-error'))
+    return build + t(' throws an unexpected exception.', '抛出了意外异常。')
+  return status || t('Not checked', '未检查')
+}
+
+export function brief({ journey: j, found: f, confirm }, lang = 'en') {
+  const t = words(lang)
+  return [
+    '# ' + md(j.title),
+    '',
+    ...(j.setup.length
+      ? ['## ' + t('Setup', '准备操作'), '', ...j.setup.map((a) => '- ' + md(describe(a))), '']
+      : []),
+    '## ' + t('Steps to reproduce', '复现步骤'),
+    '',
+    ...(f.kept.length
+      ? f.kept.map((i, k) => k + 1 + '. ' + md(describe(j.steps[i])))
+      : [t('Check on load.', '加载页面后直接检查。')]),
+    '',
+    '- ' + t('Observed', '实际结果') + ' — ' + md(JSON.stringify(j.check.broken)),
+    '- ' + t('Expected', '预期结果') + ' — ' + md(JSON.stringify(j.check.fixed)),
+    '- ' + t('Check', '检查项') + ' — ' + md(j.check.target) + ' (' + j.check.kind + ')',
+    '',
+    j.after
+      ? t('Confirmed on both builds', '两个版本均已确认') + ' × ' + confirm
+      : t('Reproduced on the original build only', '仅验证旧版') + ' × ' + confirm,
+    ...(f.limited ? [t('Search budget reached.', '搜索次数已用完。')] : []),
+    '',
+    '[ReproPair](https://github.com/sqa2022/repropair)',
+    ''
+  ].join('\n')
+}
+
+export function report(result, lang = 'en') {
+  const { journey: j, found: f, confirm, frames = {}, targets = {}, opens } = result
+  const t = words(lang),
+    e = escape
   const selected = new Set(f.kept)
-  const reasons = f.kept.map(id => {
-    const signature = f.kept.filter(i=>i!==id).join(',')
-    const status = f.history?.find(x=>x.ids.join(',')===signature)?.status || ''
-    let reason = t('Not checked','未检查')
-    if (status.includes('blocked-step-')) {
-      const blocked = Number(status.split('-').pop()) - 1
-      reason = t('Cannot perform “','无法执行「') + describe(j.steps[blocked]) + t('”.','」。')
-    }
-    else if (status === 'before/opposite') reason = t('The old build already gives the right answer.','旧版也给出正确结果，原错消失。')
-    else if (status === 'after/opposite') reason = t('The new build shows the original bug.','新版仍然出现原错。')
-    else if (status === 'before/different') reason = t('The old build gives a different result.','旧版没有出现指定错误。')
-    else if (status === 'after/different') reason = t('The new build gives a different result.','新版未得到预期结果。')
-    else if (status) reason = status
-    return '<tr><td>'+escape(describe(j.steps[id]))+'</td><td>'+escape(reason)+'</td></tr>'
-  }).join('')
-  const first = [{label:t('Start','初始状态')}, ...f.kept.map(i => j.steps[i])]
-  const tabs = first.map((a,i) => '<button data-index="'+i+'" aria-pressed="'+(i===n)+'">'+(i ? i+'. ' : '')+escape(describe(a))+'</button>').join('')
-  const column = key => {
-    const before = key === 'before'
-    const heading = before ? t('Before','修复前') : t('After','修复后')
-    const expected = before ? j.check.broken : j.check.fixed
-    const images = (frames[key] || []).map((data,i)=>'<img alt="'+heading+' · '+i+'" data-frame="'+i+'" '+(i===n?'':'hidden')+' src="data:image/jpeg;base64,'+data.toString('base64')+'">').join('')
-    return '<article><h2>'+heading+'</h2>'+images+'<p>'+t('Final result','最终结果')+'　<b>'+escape(JSON.stringify(expected))+'</b></p></article>'
+  const n = f.kept.length
+  const verify = f.strategy === 'verify'
+  const pictures = !!frames.before?.length
+  const live = pictures && n > 0
+  const name = (side) =>
+    side === 'before'
+      ? t('Before', '修复前')
+      : j.after
+        ? t('After', '修复后')
+        : t('Expected, untested', '预期值，未验证新版')
+  const tab = (label, i) =>
+    '<button data-index="' +
+    i +
+    '" aria-pressed="' +
+    (i === n) +
+    '">' +
+    (i ? '<span class="num">' + i + '.</span> ' : '') +
+    e(label) +
+    '</button>'
+  const tabs =
+    tab(t('Start', '初始状态'), 0) + f.kept.map((id, k) => tab(describe(j.steps[id]), k + 1)).join('')
+  const pct = (v, size) => Math.max(0, Math.min(100, (100 * v) / size)).toFixed(3) + '%'
+  function target(side, i) {
+    const b = targets[side]?.[i]
+    if (!b || i === n || b.width <= 0 || b.height <= 0) return ''
+    const { width: w, height: h } = j.viewport
+    return (
+      '<div class="box" style="left:' +
+      pct(b.x, w) +
+      ';top:' +
+      pct(b.y, h) +
+      ';width:' +
+      pct(b.width, w) +
+      ';height:' +
+      pct(b.height, h) +
+      '"><span>' +
+      (i + 1) +
+      '</span></div>'
+    )
   }
-  const output = paired ? column('after') : '<article><h2>'+t('Expected (untested)','预期值（未测修复版）')+'</h2><p>'+escape(JSON.stringify(j.check.fixed))+'</p></article>'
-  const short = f.kept.map(i => '<li>'+escape(describe(j.steps[i]))+'</li>').join('')
-  const list = j.steps.map((a,i) => '<li class="'+(selected.has(i)?'keep':'drop')+'">'+escape(describe(a))+'</li>').join('')
-  const counts = Object.entries(f.counts).map(([k,v])=>'<tr><td>'+escape(k)+'</td><td>'+v+'</td></tr>').join('')
+  function column(side) {
+    const output = side === 'before' ? j.check.broken : j.check.fixed
+    const stills = (frames[side] || [])
+      .map(
+        (buf, i) =>
+          '<figure class="frame" data-frame="' +
+          i +
+          '" ' +
+          (i === n ? '' : 'hidden') +
+          '><img class="zoom" tabindex="0" role="button" alt="' +
+          name(side) +
+          ' · ' +
+          i +
+          '" src="data:image/jpeg;base64,' +
+          buf.toString('base64') +
+          '">' +
+          target(side, i) +
+          '</figure>'
+      )
+      .join('')
+    return (
+      '<article><div class="caption"><h2>' +
+      name(side) +
+      '</h2><span class="value">' +
+      e(JSON.stringify(output)) +
+      '</span></div>' +
+      stills +
+      '</article>'
+    )
+  }
+  const table = (rows, klass = '') =>
+    '<table class="' +
+    klass +
+    '">' +
+    rows.map(([k, v]) => '<tr><td>' + e(k) + '</td><td>' + e(v) + '</td></tr>').join('') +
+    '</table>'
+  const steps = j.steps
+    .map((a, i) => '<li class="' + (selected.has(i) ? 'keep' : 'drop') + '">' + e(describe(a)) + '</li>')
+    .join('')
+  const simpleActions =
+    '<ol>' + f.kept.map((id) => '<li>' + e(describe(j.steps[id])) + '</li>').join('') + '</ol>'
+  const attempts = (f.history || []).map((row, i) => [
+    i + 1 + ' · ' + row.status,
+    row.ids.map((id) => id + 1).join(', ') || '∅'
+  ])
+  const probe = verify
+    ? t('Replay only', '只回放')
+    : f.limited
+      ? t('Partial search', '搜索未完成')
+      : t('Single deletions checked', '已逐一试删')
+  const skipped = f.kept.map((id, i) => [
+    i + 1 + '. ' + describe(j.steps[id]),
+    deletionReason(j, f, id, t)
+  ])
   return `<!doctype html>
-<html lang="${zh?'zh-CN':'en'}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="${t('en', 'zh-CN')}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>${escape(j.title)} · ReproPair</title>
-<style>
-*{box-sizing:border-box}body{background:#fff;color:#181818;font:17px/1.55 system-ui,-apple-system,sans-serif;margin:0}
-main{width:min(1130px,93%);margin:24px auto 50px}header,nav,.meta{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
-header{justify-content:space-between;border-bottom:2px solid;padding-bottom:12px}header strong{font:700 20px ui-monospace,monospace}
-h1{font:600 clamp(30px,4vw,47px)/1.2 Georgia,"Songti SC",serif;letter-spacing:-.025em;margin:22px 0 16px}h2{font-size:19px;margin:12px 0}
-button{font:inherit;font-weight:500;padding:8px 15px;border:1px solid #aaa;border-radius:5px;background:#fff;cursor:pointer;text-align:left;color:inherit;overflow-wrap:anywhere}
-button[aria-pressed=true]{color:white;background:#181818;border-color:#181818}button:hover{box-shadow:0 0 0 1px #222}
-section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin:10px 0 0}img{display:block;width:100%;height:auto;border:1px solid #ccc}img[hidden]{display:none}
-article p{margin:9px 0 14px}.meta{border-block:1px solid #aaa;padding:13px 0;justify-content:space-between}
-details{padding:13px 0;border-bottom:1px solid #ccc}summary{cursor:pointer;font-weight:550}
-ol{margin-bottom:6px;padding-left:36px}li{padding:3px 4px}.drop{color:#626262;text-decoration:line-through}.keep{font-weight:650}
-td{border-bottom:1px solid #ddd;padding:5px 24px 5px 0}code{font:16px ui-monospace,monospace}p,li,h1,code{overflow-wrap:anywhere}
-@media(max-width:730px){section{grid-template-columns:1fr;gap:0}main{width:92%}button{padding:7px 10px}}
-</style>
-<main><header><strong>ReproPair</strong><span>${j.steps.length} → ${n} ${t(n===1?'step':'steps','步')} · ${confirm}/${confirm} ${paired?t('paired replays','双版本确认'):t('before-only replays','仅验证旧版')}</span></header>
-<h1>${escape(j.title)}</h1>
-${shown?'<nav>'+tabs+'</nav>':'<ol>'+short+'</ol>'}
-<section>${column('before')}${output}</section>
-<div class="meta"><span>${t('Checked','检查对象')}　<code>${escape(j.check.target)} · ${escape(j.check.kind)}</code></span>
-<span>${f.limited?t('Budget reached. Further cuts may be possible.','已用完搜索预算，可能还能缩短。'):t('Single-step deletion check complete','已逐步检查能否继续删除')}</span></div>
-${j.setup.length?'<details open><summary>'+t('Setup','准备操作')+'</summary><ol>'+j.setup.map(a=>'<li>'+escape(describe(a))+'</li>').join('')+'</ol></details>':''}
-${n?'<details open><summary>'+t('What happens if you skip a step?', '少做一步会怎样？')+'</summary><table>'+reasons+'</table></details>':''}
-<details><summary>${t('Original steps','原始步骤')} · ${j.steps.length}</summary><ol>${list}</ol></details>
-<details><summary>${t('Search log','搜索记录')} · ${f.trials} ${t('sequences','组序列')} · ${opens} ${t('browser contexts','个隔离环境')}</summary><table>${counts}</table>
-<p>${t('Counts group candidates by the first unsuccessful side. Action indices in search.json start at zero.','统计按最先不符合要求的版本分组。search.json 中的步骤从 0 编号。')}</p></details>
-</main>
-<script>
-document.querySelectorAll('button[data-index]').forEach(b=>b.onclick=()=>{
-  document.querySelectorAll('button[data-index]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))
-  document.querySelectorAll('img').forEach(x=>x.hidden=x.dataset.frame!==b.dataset.index)
-})
-</script></html>`
+<title>${e(j.title)} · ReproPair</title>
+<style>${css}</style>
+<main><header><div class="brand"><svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="#171717" stroke-width="2.4"><rect x="2" y="5" width="11" height="20" rx="2"/><rect x="17" y="5" width="11" height="20" rx="2"/><path d="M5 15h5m10 0h5m-2.5-2.5v5"/></svg>ReproPair</div>
+<div class="actions"><button id="copy"><span>${t('Copy steps', '复制复现步骤')}</span></button><button id="download">${t('Save Markdown', '保存 Markdown')}</button></div></header>
+<div class="title-row"><h1>${e(j.title)}</h1><span class="metrics">${verify ? '' : j.steps.length + ' → '}${n} ${t(n === 1 ? 'step' : 'steps', '步')}</span></div>
+${f.limited ? '<p class="warning">' + t('Candidate budget exhausted. Further cuts may be possible.', '已达到搜索预算，可能还能继续缩短。') + '</p>' : ''}
+${
+  live
+    ? `<div class="bar"><nav class="tabs">${tabs}</nav><div class="controls">
+<button id="prev" aria-label="${t('Previous', '上一步')}" style="transform:rotate(180deg)">${arrow}</button>
+<button id="play" class="play"><span>${t('Play', '播放')}</span></button>
+<button id="next" aria-label="${t('Next', '下一步')}">${arrow}</button></div></div>`
+    : simpleActions
+}
+<section>${column('before')}${column('after')}</section>
+<div class="meta"><h2>${tick}${confirm}/${confirm} ${j.after ? t('paired replays', '双版本复验通过') : t('before-only replays', '仅验证旧版')}</h2>
+${live ? '<b id="caption" aria-live="polite"></b>' : ''}
+<code>${e(j.check.target)} · ${e(j.check.kind)}</code></div>
+${j.setup.length ? '<details open><summary>' + t('Setup', '准备操作') + '</summary><ol>' + j.setup.map((a) => '<li>' + e(describe(a)) + '</li>').join('') + '</ol></details>' : ''}
+${n && !verify ? '<details open><summary>' + t('What happens if you skip a step?', '少做一步会怎样？') + '</summary>' + table(skipped) + '</details>' : ''}
+<details><summary>${t('Original actions', '原始操作')} · ${j.steps.length}</summary><ol>${steps}</ol></details>
+<details><summary>${probe} · ${f.trials} ${t('candidates', '组候选')} · ${opens} ${t('contexts', '个隔离环境')}</summary>
+${verify ? '' : table(Object.entries(f.counts)) + '<p>' + t('Trial and result on the left. Retained original positions on the right.', '左侧为尝试编号和结果，右侧为保留的原始步骤编号。') + '</p>' + table(attempts, 'trials')}</details></main>
+<dialog><button>${t('Close', '关闭')}</button><img id="full" alt=""></dialog>
+<textarea hidden id="brief">${e(brief(result, lang))}</textarea>
+<script>(${viewer.toString()})()</script></html>`
 }
